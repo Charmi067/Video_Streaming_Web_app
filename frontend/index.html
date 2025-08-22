@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Homepage : Video Streaming Web </title>
+  <style>
+    .headerlist {
+      list-style-type: none;
+      cursor: pointer;
+      padding: 10px;
+      font-size: 20px;
+      border: 2px solid brown;
+      margin: 10px;
+    }
+
+    .headerlist:hover {
+      background-color: blueviolet;
+    }
+
+    #headerlist {
+      display: flex;
+      margin-left: 60pc;
+
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+     #video-container {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 20px; /* spacing between videos */
+  }
+
+  #video-container div {
+    width: 300px; /*or whatever width suits your design */
+    height: 300px;
+
+   }
+  .Thumbnail {
+    width: 100%;
+    height: auto;
+    cursor: pointer;
+  } 
+ body {
+  background-color: #e3486233; /* Pinkish transparent background */
+}
+  </style>
+</head>
+
+<body>
+  <header>
+    <img src="/image/youtube.png" width="70px"> </img>
+    <h1>You Tube</h1>
+    <ul id="headerlist">
+
+    </ul>
+  </header>
+
+  <div id="video-container"></div>
+  </div>
+  <script>
+    window.onload = async () => {
+      const videoContainer = document.getElementById('video-container')
+      const res = await fetch('/video/getAllVideos')
+      const videos = await res.json();
+      console.log(videos);
+
+      
+      
+      
+      const ul = document.getElementById('headerlist')
+      const li1 = document.createElement('li')
+      const li2 = document.createElement('li')
+      const profileimage = document.createElement('img')
+      li1.classList.add('headerlist');
+      li2.classList.add('headerlist');
+      const token = localStorage.getItem('token')
+      if (!token) {
+        li1.innerHTML = 'Sign Up';
+        li2.innerHTML = 'Login';
+        headerlist.appendChild(li1)
+        headerlist.appendChild(li2)
+      } else {
+        const payload = JSON.parse(atob(token.split('.')[1]));
+        console.log(payload.profilepicture); // shows URL or path
+        const profileImage=payload.profilepicture||'image/unknown.webp'
+      
+        profileimage.src=`http://localhost:5000/${profileImage}`
+        profileimage.width=70
+        profileimage.height=70
+        profileimage.alt='profile'
+        profileimage.style.borderRadius = '50%'; // makes it round
+        profileimage.style.objectFit='cover'
+        li1.innerHTML = `${payload.username}`;
+
+        li1.addEventListener('click',(e)=>{
+          window.location.href='profile.html';
+        })
+        headerlist.appendChild(profileimage)
+        headerlist.appendChild(li1)
+
+      }
+
+      videos.videos.forEach(v => {
+        //onsole.log(v.thumbnailurl)
+        const div = document.createElement('div')
+        const img = document.createElement('img')
+       img.src = `http://localhost:5000/${v.thumbnailurl}`;
+        img.alt = 'ThumbnailImage';
+        img.className = 'Thumbnail';
+        img.style.cursor = 'pointer';
+        // img.style.width = '900px'
+        img.addEventListener('click', () => {
+          window.location.href = `videoDetails.html?id=${v._id}`;
+        })
+        const title = document.createElement('h3')
+        title.innerHTML = `${v.title}`
+        const desc = document.createElement('p');
+        desc.innerHTML = v.description || 'No Description'
+        div.appendChild(img);
+        div.appendChild(title);
+        div.appendChild(desc);
+
+        videoContainer.appendChild(div);
+      })
+    }
+
+  </script>
+</body>
+
+</html>

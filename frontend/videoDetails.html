@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>videoDetails</title>
+  <script src="https://kit.fontawesome.com/cb481c3cf3.js" crossorigin="anonymous"></script>
+  <style>
+    #commentContainer {
+      background-color: yellow;
+
+    }
+
+    body {
+      background-color: skyblue;
+    }
+  </style>
+</head>
+
+<body>
+  <div id="videoContainer">
+    <!-- <video src="upload/video/processed_1752596238551.mp4" width="100px"></video> -->
+  </div>
+  <div id="commentContainer">
+
+  </div>
+
+  <script type="module">
+    import { handlelike, handledislike, subscribe, unsubscribe } from './logics.js';
+
+    const container = document.getElementById('videoContainer');
+    const commentContainer = document.getElementById('commentContainer');
+    const urlparams = new URLSearchParams(window.location.search);
+    const videoid = urlparams.get('id');
+    const token = localStorage.getItem('token');
+    let currentUserId = null;
+    if (token) {
+      const payload = JSON.parse(atob(token.split('.')[1]));
+      //console.log(payload);
+      currentUserId = payload.id;  // or payload.id depending on how you created the token
+      console.log("Current User ID:", currentUserId);
+    }
+    window.onload = async () => {                                                                                                             
+      const res = await fetch(`/video/VideoByid/${videoid}`)
+      const video = await res.json();
+      const profilepic = video.video.profilepicture || '/image/unknown.webp';
+      console.log(video.video.likes)
+      const likeclass = video.video.likes.includes(currentUserId) ? 'fa-solid fa-heart' : 'fa-regular fa-heart';
+      console.log(video.video.user)
+      const Subscribetext = video.video.user.subscribers.includes(currentUserId) ? "Subscribed" : "Subscribe";
+      const commentnumbers = video.video.comments.length;
+      container.innerHTML = `
+              <video src=${video.video.videourl} width="900px" height="500px" controls></video><br> 
+              <div style="display: flex; align-items:center; gap:10px">
+    <img src="${profilepic}" width="50px" height="50px">
+    <strong>${video.video.user.username}</strong>
+    <h4 style="border:2px solid black; border-radius:5px; padding:5px">${video.video.views} views</h4>
+    <button style="color:red; cursor:pointer; font-size:20px; margin-left:500px" id="subscribeBTN"><strong>${Subscribetext}</strong></button>
+    <i class="${likeclass}" style="color:red; cursor:pointer; font-size:30px; margin-left:100px" id="likebutton"></i>
+  </div>
+              ${video.video.title}<br>
+              ${video.video.description}<br>
+              <p>Tags:${video.video.tags.join(",")}</p><hr>
+              <button id="uploadcomment">Upload Comment</button>
+              <a id="viewComments">View Comments</a>
+              <h4>${commentnumbers} Comments</h4>
+            `
+      if (video.video.comments.length === 0) {
+        document.getElementById("commentContainer").innerHTML = "No Comments Yet"
+      }
+
+      //view varriables
+
+
+      const lastviewedKEY = `lastviewed_${videoid}`;
+      const lastviewed = localStorage.getItem(lastviewedKEY)
+      const now = Date.now();
+      //// Allow view increse only if more than 1 hour passed since last view
+      if (!lastviewed || now - parseInt(lastviewed) > 3600 * 1000) {
+        const response = await fetch(`/video/${videoid}/view`, {
+          method: 'PUT',
+          headers: {
+            "authorization": `Bearer ${localStorage.getItem('token') || ""}`
+          }
+        })
+        localStorage.setItem(lastviewedKEY, now.toString())
+        //console.log(response.message,video.video.views)
+        window.onload()
+      }
+
+      document.getElementById('uploadcomment').addEventListener('click', async (e) => {
+        e.preventDefault();
+        //const token = localStorage.getItem('token');
+        const text = prompt('Enter Comment:');
+        if (!text) {
+          return alert('Enter Comment Text First')
+
+        }
+
+        const res = await fetch(`/comment/post/${video.video._id}`, {
+          method: 'POST',
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": `Bearer ${token}`
+          },
+          body: JSON.stringify({ text: text })
+
+        })
+        if (res.ok) {
+          alert("Comment Posted Successfully");
+          location.reload(); // reload page to show updated comments
+        } else {
+          alert("Failed to post comment");
+        }
+      });
+
+      document.getElementById('viewComments').addEventListener('click', async (e) => {
+        e.preventDefault();
+        if (commentContainer.style.display === 'block') {
+          commentContainer.style.display = 'none';
+          return; // stop here if hiding and remaining code of this function will not execute
+        } else {
+          commentContainer.style.display = 'block';
+          let commentsHTML = '';
+          const commentsArray = video.video.comments;
+          if (commentsArray.length === 0) {
+            commentsHTML = '<p>No Comments Yet</p>';
+
+          } else {
+            //console.log(commentsArray)
+            commentsHTML = video.video.comments.map(c => {
+              const profilepic = c.user.profilepicture || '/image/unknown.webp';
+              return `
+      <hr>
+      <div>
+        <img src="${profilepic}" width="30px" height="30px" alt="profilepicture">
+        <strong>${c.user?.username} </strong>
+        <p>${c.text}</p>
+        </div><hr>`;
+            });
+          }
+          commentContainer.innerHTML = `${commentsHTML}`
+          //console.log(commentsHTML)
+
+        }
+      })
+      document.getElementById('likebutton').addEventListener('click', (e) => {
+        e.preventDefault();
+        const likebtn = e.target;
+        if (likebtn.classList.contains('fa-regular')) {
+
+          const videoid = video.video._id;
+          handlelike(videoid, token);
+          likebtn.classList.remove('fa-regular')
+          likebtn.classList.add('fa-solid')
+        } else {
+          handledislike(videoid, token)
+          likebtn.classList.remove('fa-solid');
+          likebtn.classList.add('fa-regular');
+        }
+      })
+
+      document.getElementById('subscribeBTN').addEventListener('click', (e) => {
+        e.preventDefault();
+        const subscribeBTN = e.target;
+        if (subscribeBTN.innerHTML === 'Subscribe') {
+
+
+          subscribe(video.video.user._id, token);
+          subscribeBTN.innerHTML = 'Subscribed';
+        }
+        else {
+          unsubscribe(video.video.user._id, token)
+          subscribeBTN.innerHTML = 'Subscribe';
+        }
+      })
+    }
+  </script>
+</body>
+
+</html>

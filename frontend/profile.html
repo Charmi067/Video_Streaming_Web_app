@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+    <script src="https://kit.fontawesome.com/cb481c3cf3.js" crossorigin="anonymous"></script>
+    <style>
+        body {
+            background-color: palevioletred;
+        }
+
+        #header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        #line {
+            width: 300px;
+            margin-left: 0;
+        }
+
+        .profile-section {
+            text-decoration: none;
+            color: rgb(2, 81, 84);
+            cursor: pointer;
+        }
+
+        #profile {
+            display: flex;
+            /* align-items:flex-start; */
+            padding: 20px;
+            justify-content: space-between;
+        }
+
+        #leftSide h3 {
+            width: auto;
+            display: inline-block;
+        }
+
+        #rightSide h1 {
+            width: 100%;
+            text-align: center;
+        }
+
+        #plusVideo {
+            margin-left: 800px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+
+<body>
+    <header id="header">
+
+    </header>
+    <div id="profile">
+        <div id="leftSide">
+
+            <h3 class="profile-section" data-type="myvideos">My Videos</h3>
+            <hr id="line">
+            <h3 class="profile-section" data-type="likedVideos">Liked Videos</h3>
+            <hr id="line">
+            <h3 class="profile-section" data-type="Subscribers">Subscribers</h3>
+            <hr id="line">
+            <h3 class="profile-section" data-type="subscribed">Subscribed Users</h3>
+            <hr id="line">
+            <!-- <h3 class="profile-section" data-type="UploadVideos">Upload Videos</h3> -->
+            <!-- <hr id="line"> -->
+
+        </div>
+
+        <div id="rightSide">
+
+        </div>
+    </div>
+    <script>
+        const header = document.getElementById('header');
+        const token = localStorage.getItem('token')
+        const payload = JSON.parse(atob(token.split('.')[1]))
+        
+        
+            profileImage =payload. profilepicture?payload.profilepicture : 'image/unknown.webp';
+        
+       
+        if (token) {
+            const img = document.createElement('img')
+            img.src = profileImage;
+            img.alt = `http://localhost:5000/${profileImage}`
+            img.width = 70;
+            img.height = 70;
+            img.style.borderRadius = '50%';
+            img.style.objectFit = 'cover'; // Ensure square images crop nicely
+            const h3 = document.createElement('h3')
+            h3.innerHTML = `${payload.username}    <i class="fa-solid fa-user-pen"></i>`
+            header.appendChild(img)
+            header.appendChild(h3)
+        }
+        const rightSide = document.getElementById('rightSide')
+        const leftSide = document.getElementById('leftSide')
+        const Sections = document.querySelectorAll('.profile-section')
+        rightSide.style.border = '2px solid white'
+        rightSide.style.width = '1500px';
+        rightSide.style.marginLeft = '15px';
+        rightSide.style.height = 'auto';
+        rightSide.style.display = 'flex';
+        rightSide.style.flexWrap = 'Wrap';
+        rightSide.style.gap = '20px';
+
+        ///here starts results showing
+        Sections.forEach(section => {
+            section.addEventListener('click', async () => {
+                const type = section.getAttribute('data-type')
+                if (type == 'myvideos') {
+                    const res = await fetch('video/Myvideos', {
+                        headers: {
+                            "Authorization": `Bearer ${token}`
+                        }
+                    })
+                    const data = await res.json();
+                    console.log(data)
+                    rightSide.innerHTML = `<h1>My Videos   <i class="fa-solid fa-square-plus" id="plusVideo"></i></h1>`;
+                    data.videos.forEach(v => {
+                        const div = document.createElement('div')
+                        div.style.padding = '20px'
+                        const imgthumb = document.createElement('img');
+                        imgthumb.src = `http://localhost:5000/${v.thumbnailurl}`
+                        imgthumb.alt = 'thumbnailImage'
+                        imgthumb.width = 300
+                        imgthumb.height = 300
+                        const title = document.createElement('h2')
+                        title.innerHTML = `${v.title}`
+                        const EditBtn = document.createElement('Button')
+                        EditBtn.innerHTML = `Edit`
+                        const deleteBtn = document.createElement('button')
+                        deleteBtn.innerHTML = `DELETE   <i class="fa-solid fa-trash"></i>`
+                        EditBtn.style.marginRight = '10px'
+                        EditBtn.style.padding = '5px'
+                        deleteBtn.style.padding = '5px'
+                        EditBtn.style.borderRadius = '10px'
+                        deleteBtn.style.borderRadius = '10px'
+                        div.appendChild(imgthumb)
+                        div.appendChild(title)
+                        div.appendChild(EditBtn)
+                        div.appendChild(deleteBtn)
+                        rightSide.appendChild(div)
+
+                        deleteBtn.addEventListener('click', async (e) => {
+                            const res = await fetch(`/video/delete/${v._id}`, {
+                                method: "DELETE",
+                                headers: {
+                                    'Authorization': `Bearer ${token}`
+                                }
+                            })
+                            const data = await res.json();
+                            console.log(data);
+                            if (res.ok) {
+                                alert('Video Is Deleted Now');
+                            }
+                            window.location.reload();
+                        })
+                        EditBtn.addEventListener('click', async (e) => {
+                            e.preventDefault();
+                            window.location.href = `Editvideo.html?id=${v._id}`
+                        })
+
+                    })
+                    document.getElementById('plusVideo').addEventListener('click', (e) => {
+                        e.preventDefault()
+                        window.location.href = 'uploadvideo.html'
+                    })
+                }
+                else if (type == 'likedVideos') {
+                    const res = await fetch('video/likedvideos', {
+                        headers: {
+                            "Authorization": `Bearer ${token}`
+                        }
+                    })
+                    const data = await res.json();
+                    console.log(data)
+                    rightSide.innerHTML = `<h1>Liked Videos </h1>`;
+                    data.likedvideos.forEach(v => {
+                        const div = document.createElement('div')
+                        div.style.padding = '20px'
+                        const imgthumb = document.createElement('img');
+                        imgthumb.src = `http://localhost:5000/${v.thumbnailurl}`
+                        imgthumb.alt = 'thumbnailImage'
+                        imgthumb.width = 300
+                        imgthumb.height = 300
+                        const title = document.createElement('h2')
+                        title.innerHTML = `${v.title}`
+
+                        div.appendChild(imgthumb)
+                        div.appendChild(title)
+                        rightSide.appendChild(div)
+                    })
+                }
+                else if (type == 'Subscribers') {
+                    const res = await fetch('/subscription/getsubscribers', {
+                        headers: {
+                            "Authorization": `Bearer ${token}`
+                        }
+                    })
+                    const data = await res.json();
+                    console.log(data)
+                    rightSide.innerHTML = `<h1>Subscribers </h1>`
+                    data.subscribers.forEach(s => {
+                        const div = document.createElement('div')
+                        const profilepic = document.createElement('img')
+                        profilepic.src = `http://localhost:5000/${s.profilepicture}`
+                        profilepic.alt = 'profile Image'
+                        profilepic.width = 70;
+                        profilepic.height = 70;
+                        profilepic.style.borderRadius = '50%';
+                        const title = document.createElement('h3')
+                        title.innerHTML = `${s.username}`
+                        div.appendChild(profilepic)
+                        div.appendChild(title)
+                        div.style.marginLeft = '20px'
+                        rightSide.appendChild(div)
+                    })
+                }
+                else if (type == 'subscribed') {
+                    const res = await fetch('/subscription/subsccribedusers', {
+                        headers: {
+                            "Authorization": `Bearer ${token}`
+                        }
+                    })
+                    const data = await res.json();
+                    console.log(data)
+                    rightSide.innerHTML = `<h1>Subscribed Users </h1>`
+                    data.subscribedusers.forEach(s => {
+                        const div = document.createElement('div')
+                        const profilepic = document.createElement('img')
+                        const profileUrl = s.profilepicture || 'image/unknown.webp'
+                        profilepic.src = `http://localhost:5000/${profileUrl}`
+                        profilepic.alt = 'profile Image'
+                        profilepic.width = 70;
+                        profilepic.height = 70;
+                        profilepic.style.borderRadius = '50%';
+                        const title = document.createElement('h3')
+                        title.innerHTML = `${s.username}`
+                        div.appendChild(profilepic)
+                        div.appendChild(title)
+                        div.style.marginLeft = '20px'
+                        rightSide.appendChild(div)
+                    })
+                }
+
+                else if (type == 'UploadVideos') {
+                    window.location.href = 'uploadvideo.html'
+                }
+            })
+        })
+        //console.log(payload.subscribedusers)
+    </script>
+</body>
+
+</html>
